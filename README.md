@@ -94,11 +94,19 @@ Update these paths in `command.bat` according to your local dependency installat
 
 The build script compiles `vgi.cpp` and `camera.cpp` and links the required libraries.
 
-## References
+## Acknowledgements and References
 
-1. Thiedemann, S., Henrich, N., Grosch, T., and Müller, S. (2012). "Real-Time Near-Field Global Illumination Based on a Voxel Model." In *GPU Pro 3: Advanced Rendering Techniques*, edited by Wolfgang Engel.
+This project was developed after studying the Near-Field Global Illumination
+technique presented in:
 
-   This work served as a technical reference for the Near-Field Global Illumination implementation.
+Thiedemann, S., Henrich, N., Grosch, T., and Müller, S. (2012).
+"Real-Time Near-Field Global Illumination Based on a Voxel Model."
+In *GPU Pro 3: Advanced Rendering Techniques*, edited by Wolfgang Engel.
+
+The accompanying source code was studied as a technical reference.
+The implementation in this repository is independently developed in OpenGL,
+with modifications and extensions based on my understanding of the technique
+and project requirements.
 
 ## License
 
