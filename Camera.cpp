@@ -1,3 +1,12 @@
+/*
+ * Near-Field Global Illumination Using Texture Atlas
+ * Copyright (c) 2026 Abhijit Pramod Kulkarni
+ *
+ * Licensed under the MIT License.
+ * See LICENSE for details.
+ */
+
+
 #include "Camera.h"
 
 #include "glm/gtc/matrix_transform.hpp" // for glm::translate, glm::rotate, glm::scale

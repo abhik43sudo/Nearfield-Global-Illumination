@@ -1,3 +1,12 @@
+/*
+ * Near-Field Global Illumination Using Texture Atlas
+ * Copyright (c) 2026 Abhijit Pramod Kulkarni
+ *
+ * Licensed under the MIT License.
+ * See LICENSE for details.
+ */
+
+
 #ifndef INDIRECT_H
 #define INDIRECT_H
 

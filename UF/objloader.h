@@ -1,4 +1,13 @@
 /*
+ * Near-Field Global Illumination Using Texture Atlas
+ * Copyright (c) 2026 Abhijit Pramod Kulkarni
+ *
+ * Licensed under the MIT License.
+ * See LICENSE for details.
+ */
+
+
+/*
  * Ref. 1 - Book - GPU Pro 3 - Chapter - Near Field Global Illuimation
  * Ref. 2 - Book - Focus On 3D Model - Chapter 4
 */

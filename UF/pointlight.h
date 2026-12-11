@@ -1,3 +1,12 @@
+/*
+ * Near-Field Global Illumination Using Texture Atlas
+ * Copyright (c) 2026 Abhijit Pramod Kulkarni
+ *
+ * Licensed under the MIT License.
+ * See LICENSE for details.
+ */
+
+
 /*    
  *    Point Light Shadow Mapping - Ref. - Omnidirectional Shadow Maps - Gpu Pro 4
  *                                 Here used Cube Map Based Shadow Maps from above ref.  

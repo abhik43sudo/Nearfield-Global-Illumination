@@ -1,4 +1,12 @@
-//Header Files
+/*
+ * Near-Field Global Illumination Using Texture Atlas
+ * Copyright (c) 2026 Abhijit Pramod Kulkarni
+ *
+ * Licensed under the MIT License.
+ * See LICENSE for details.
+ */
+
+
 #include <windows.h>
 #include <windowsx.h> // for GET_X_LPARAM GET_Y_LAPARAM
 #include <iostream>
