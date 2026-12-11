@@ -1,0 +1,14 @@
+#version 450 core
+
+in vec3 vPosition; 
+
+out gl_PerVertex 
+{
+  vec4 gl_Position;
+};
+
+void main()
+{
+  gl_Position = vec4(vPosition, 1.0);
+}
+

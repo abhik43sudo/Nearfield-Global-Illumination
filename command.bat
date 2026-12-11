@@ -1,0 +1,1 @@
+cl.exe /EHsc /I C:\glew\include /I ..\..\INCLUDE vgi.cpp camera.cpp /link user32.lib gdi32.lib kernel32.lib /LIBPATH:C:\glew\lib\Release\Win32 glew32.lib /LIBPATH:..\..\INCLUDE AntTweakBar.lib /SUBSYSTEM:WINDOWS
