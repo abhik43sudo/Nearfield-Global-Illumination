@@ -1,6 +1,6 @@
 # Near-Field Global Illumination Using Texture Atlas
 
-An OpenGL implementation of Near-Field Global Illumination using per-model texture atlases, binary voxelization, ray tracing and Reflective Shadow Maps.
+An OpenGL implementation of Near-Field Global Illumination using per-model texture atlases, binary voxelization, ray marching and reflective shadow maps.
 
 ## Overview
 
