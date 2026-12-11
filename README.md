@@ -12,11 +12,11 @@ The implementation uses Reflective Shadow Maps (RSMs) to obtain indirect illumin
 
 ### Near-Field Global Illumination — View 1
 
-![Nearfield GI - 1](SCREENSHOTS/NearfieldGI-1.jpg)
+![Nearfield GI - 1](SCREENSHOT/NearfieldGI-1.jpg)
 
 ### Near-Field Global Illumination — View 2
 
-![Nearfield GI - 2](SCREENSHOTS/NearfieldGI-2.jpg)
+![Nearfield GI - 2](SCREENSHOT/NearfieldGI-2.jpg)
 
 ## Implementation Approach
 
