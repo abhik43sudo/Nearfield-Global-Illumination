@@ -1,6 +1,6 @@
 # Near-Field Global Illumination Using Texture Atlas
 
-An OpenGL implementation of Near-Field Global Illumination using per-model texture atlases, binary voxelization, ray tracing and Reflective Shadow Maps.
+An OpenGL implementation of Near-Field Global Illumination using per-model texture atlases, binary voxelization, ray marching and reflective shadow maps.
 
 ## Overview
 
@@ -28,7 +28,8 @@ The process consists of the following stages:
 2. **Binary Voxelization:** Binary voxelization is performed using ray tracing to determine the hit point.
 3. **Reflective Shadow Map Lookup:** The resulting hit point is looked up in the pre-calculated Reflective Shadow Maps (RSMs) to obtain indirect illumination information.
 4. **Reflective Shadow Map Recalculation:** Reflective Shadow Maps are recalculated whenever relevant scene or lighting changes occur.
-5. **Lighting Accumulation:** The resulting indirect illumination is accumulated into a lighting buffer.
+6. **Lighting:** Used point light and spot light.
+7. **Lighting Accumulation:** The resulting indirect illumination is accumulated into a lighting buffer.
 
 ## Development Environment
 
@@ -93,11 +94,33 @@ Update these paths in `command.bat` according to your local dependency installat
 
 The build script compiles `vgi.cpp` and `camera.cpp` and links the required libraries.
 
-## References
+## Acknowledgements and References
 
-1. Thiedemann, S., Henrich, N., Grosch, T., and Müller, S. (2012). "Real-Time Near-Field Global Illumination Based on a Voxel Model." In *GPU Pro 3: Advanced Rendering Techniques*, edited by Wolfgang Engel.
+This project was developed after studying the Near-Field Global Illumination
+technique presented in:
 
-   This work served as a technical reference for the Near-Field Global Illumination implementation.
+Thiedemann, S., Henrich, N., Grosch, T., and Müller, S. (2012).
+"Real-Time Near-Field Global Illumination Based on a Voxel Model."
+In *GPU Pro 3: Advanced Rendering Techniques*, edited by Wolfgang Engel.
+
+The accompanying source code was studied as a technical reference.
+The implementation in this repository is independently developed in OpenGL,
+with modifications and extensions based on my understanding of the technique
+and project requirements.
+
+Other References
+
+1. Book -Game Graphics Programming - Allen Sherrod
+   
+2. Book -OpenGL - Red Book
+   
+3. Book -OpenGL - Superbible
+ 
+4. Astromedicomp (https://www.astromedicomp.org/)- OpenGL Assignements - (Assignements On Windows)
+ 
+5. Book - Focus On 3D Model
+
+6. Book - Omnidirectional Shadow Maps - Gpu Pro 4
 
 ## License
 
