@@ -28,7 +28,8 @@ The process consists of the following stages:
 2. **Binary Voxelization:** Binary voxelization is performed using ray tracing to determine the hit point.
 3. **Reflective Shadow Map Lookup:** The resulting hit point is looked up in the pre-calculated Reflective Shadow Maps (RSMs) to obtain indirect illumination information.
 4. **Reflective Shadow Map Recalculation:** Reflective Shadow Maps are recalculated whenever relevant scene or lighting changes occur.
-5. **Lighting Accumulation:** The resulting indirect illumination is accumulated into a lighting buffer.
+6. **Lighting:** Used point light and spot light.
+7. **Lighting Accumulation:** The resulting indirect illumination is accumulated into a lighting buffer.
 
 ## Development Environment
 
