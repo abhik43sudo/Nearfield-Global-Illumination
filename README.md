@@ -108,6 +108,20 @@ The implementation in this repository is independently developed in OpenGL,
 with modifications and extensions based on my understanding of the technique
 and project requirements.
 
+Other References
+
+1. Book -Game Graphics Programming - Allen Sherrod
+   
+2. Book -OpenGL - Red Book
+   
+3. Book -OpenGL - Superbible
+ 
+4. Astromedicomp (https://www.astromedicomp.org/)- OpenGL Assignements - (Assignements On Windows)
+ 
+5. Book - Focus On 3D Model
+
+6. Book - Omnidirectional Shadow Maps - Gpu Pro 4
+
 ## License
 
 This project is licensed under the MIT License.
