@@ -1,11 +1,3 @@
-/*
- * Near-Field Global Illumination Using Texture Atlas
- * Copyright (c) 2026 Abhijit Pramod Kulkarni
- *
- * Licensed under the MIT License.
- * See LICENSE for details.
- */
-
 #ifndef CAMERA_H
 #define CAMERA_H
 
@@ -132,7 +124,11 @@ public:
    glm::vec3 getUserPosition() const   { return mUserPosition; }
 
    float getPixelSize_zNear() const { return mPixelSide_zNear; }
-
+   
+   void updatePerspectiveFrustum(GLfloat);
+   
+   void updateViewMatrix(glm::vec3 mEye, glm::vec3 target, glm::vec3 up);
+   
    void print();
 
 private:

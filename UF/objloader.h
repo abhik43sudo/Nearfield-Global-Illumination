@@ -1,13 +1,4 @@
 /*
- * Near-Field Global Illumination Using Texture Atlas
- * Copyright (c) 2026 Abhijit Pramod Kulkarni
- *
- * Licensed under the MIT License.
- * See LICENSE for details.
- */
-
-
-/*
  * Ref. 1 - Book - GPU Pro 3 - Chapter - Near Field Global Illuimation
  * Ref. 2 - Book - Focus On 3D Model - Chapter 4
 */
@@ -18,15 +9,16 @@
 
 const char *paths[MAX_OBJECTS] =
         { 
-            "D:/WORK/RTR/PLAYGROUND/WINDOWS/OPENGL/GLOBAL-ILLUMINATION/OBJECTS/color-box.obj",          //color-box
-            "D://WORK/RTR/PLAYGROUND/WINDOWS/OPENGL/GLOBAL-ILLUMINATION/OBJECTS/elephant-gallop.obj"     // elephant-gallop
+            "./MEDIA/objects/color-box.obj",            //color-box
+            "./MEDIA/objects/elephant-gallop.obj"       // elephant-gallop
         };
 
 const char *atlas_paths[MAX_OBJECTS] =
         {
-            "D:/WORK/RTR/PLAYGROUND/WINDOWS/OPENGL/GLOBAL-ILLUMINATION/OBJECTS/color-box-atlas.obj",        //color-box-atlas
-            "D://WORK/RTR/PLAYGROUND/WINDOWS/OPENGL/GLOBAL-ILLUMINATION/OBJECTS/elephant-gallop-atlas.obj"     // elephant-gallop-atlas
+            "./MEDIA/objects/color-box-atlas.obj",      //color-box-atlas
+            "./MEDIA/objects/elephant-gallop-atlas.obj" // elephant-gallop-atlas
         };
+
 
 
 Vertex convertToVector(const std::string& token1, const std::string& token2, const std::string& token3)
@@ -482,7 +474,7 @@ bool LoadObj(std::string file, int index, Model *models)
                 m_bHasNormals = true;
 
                 // debug
-                //fprintf(gpFile, "%f\t%f\t%f\t\n", vTemp[0], vTemp[1], vTemp[2]);
+                fprintf(gpFile, "%f\t%f\t%f\t\n", vTemp[0], vTemp[1], vTemp[2]);
             }
             // not supported
             else
@@ -751,7 +743,7 @@ bool LoadObj(std::string file, int index, Model *models)
     }
     
     // debug
-    printLog();
+    //printLog();
 
 
     sortArrays();    
@@ -1463,14 +1455,24 @@ void sortArrays(void)
                     sNormals.push_back(mNormals.at(triangle.vnIndices[idx])[0]);
                     sNormals.push_back(mNormals.at(triangle.vnIndices[idx])[1]);
                     sNormals.push_back(mNormals.at(triangle.vnIndices[idx])[2]);
+
+                    // fprintf(gpFile, " %f\n", (mNormals.at(triangle.vnIndices[idx])[0]));
+                    // fprintf(gpFile, " %f\n", (mNormals.at(triangle.vnIndices[idx])[1]));
+                    // fprintf(gpFile, " %f\n", (mNormals.at(triangle.vnIndices[idx])[2]));
                 }
             }
         }
     }
 
     // debug
-   //fprintf(gpFile, "sorted vertices size %d\n", sVertices.size());
-   //fprintf(gpFile, "sorted normals size %d\n", sNormals.size());
+    //fprintf(gpFile, "sorted vertices size %d\n", sVertices.size());
+    // fprintf(gpFile, "sorted normals size %d\n", sNormals.size());
+
+    // for (int i = 0, j = 0; i < sNormals.size(); i++)
+    // {
+    //    fprintf(gpFile, " %f\n",sNormals.at(i));
+    // }
+
    //fprintf(gpFile, "Indices size %d\n", sIndices.size());
 }
 

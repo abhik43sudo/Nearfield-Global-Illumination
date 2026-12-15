@@ -1,12 +1,4 @@
-/*
- * Near-Field Global Illumination Using Texture Atlas
- * Copyright (c) 2026 Abhijit Pramod Kulkarni
- *
- * Licensed under the MIT License.
- * See LICENSE for details.
- */
-
-
+//Header Files
 #include <windows.h>
 #include <windowsx.h> // for GET_X_LPARAM GET_Y_LAPARAM
 #include <iostream>
@@ -61,9 +53,9 @@
 #include "uf/gbuffer.h"
 #include "uf/tonemapping.h"
 #include "uf/sampling.h"
-#include "uf/indirectlight.h"
-#include "uf/indirectlight-v20_6.h"
-#include "uf/indirectlight-v20_20.h"
+#include "uf/indirectlight-compute.h"
+#include "uf/indirectlight-original.h"
+#include "uf/indirectlight-texarray.h"
 #include "uf/filter.h"
 
 #include "uf/sampler.h"
@@ -466,9 +458,9 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT iMsg, WPARAM wParam, LPARAM lParam)
 		temp = unproject(xPos, yPos, zPos,  mCamera->getProjectionMatrixV2(), mCamera->getViewMatrix(), viewport);
 		
 		// debug
-		/*fprintf(gpFile, "Lbutton Down - X - %f\n", temp.x);
-		fprintf(gpFile, "Lbutton Down - Y - %f\n", temp.y);
-		fprintf(gpFile, "Lbutton Down - Z - %f\n", temp.z);*/
+		//fprintf(gpFile, "Lbutton Down - X - %f\n", temp.x);
+		//fprintf(gpFile, "Lbutton Down - Y - %f\n", temp.y);
+		//fprintf(gpFile, "Lbutton Down - Z - %f\n", temp.z);*/
 		//fflush(gpFile);
 
 		/*if (mCurrentLightType == POINT_LIGHT)
@@ -485,9 +477,9 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT iMsg, WPARAM wParam, LPARAM lParam)
 			prepareGBuffer(WindowWidth, WindowHeight);
 			TimerQueryEndQuery(GBUFFER_QUERY);
 
-			TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY);
-			prepareIndirectLight();
-			TimerQueryEndQuery(INDIRECT_LIGHT_QUERY);
+			TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY_ORIGINAL);
+			prepareIndirectLight_original();
+			TimerQueryEndQuery(INDIRECT_LIGHT_QUERY_ORIGINAL);
 		}*/
 
 		break;
@@ -664,14 +656,13 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT iMsg, WPARAM wParam, LPARAM lParam)
 						mNumPointLights++;
 		
 						prepareSpotMap(POINT_LIGHT);
-		
-						TimerQueryBeginQuery(GBUFFER_QUERY);
 						prepareGBuffer(WindowWidth, WindowHeight);
-						TimerQueryEndQuery(GBUFFER_QUERY);
-						
-						TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY);
-						prepareIndirectLight();
-						TimerQueryEndQuery(INDIRECT_LIGHT_QUERY);
+						if (mode == ORIGINAL)
+						prepareIndirectLight_original();
+						else if(mode == TEXARRAY)
+						prepareIndirectLight_texarray();
+						else if(mode == COMPUTE)
+						prepareIndirectLight_compute();
 					}
 				}
 				
@@ -715,14 +706,13 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT iMsg, WPARAM wParam, LPARAM lParam)
 						//fflush(gpFile);
 
 						prepareSpotMap(SCENE_LIGHT);
-
-						TimerQueryBeginQuery(GBUFFER_QUERY);
 						prepareGBuffer(WindowWidth, WindowHeight);
-						TimerQueryEndQuery(GBUFFER_QUERY);
-						
-						TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY);
-						prepareIndirectLight();
-						TimerQueryEndQuery(INDIRECT_LIGHT_QUERY);
+						if (mode == ORIGINAL)
+						prepareIndirectLight_original();
+						else if(mode == TEXARRAY)
+						prepareIndirectLight_texarray();
+						else if(mode == COMPUTE)
+						prepareIndirectLight_compute();
 					}
 				}
 
@@ -738,13 +728,13 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT iMsg, WPARAM wParam, LPARAM lParam)
 
 					prepareSpotMap(POINT_LIGHT);
 
-					TimerQueryBeginQuery(GBUFFER_QUERY);
 					prepareGBuffer(WindowWidth, WindowHeight);
-					TimerQueryEndQuery(GBUFFER_QUERY);
-
-					TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY);
-					prepareIndirectLight();
-					TimerQueryEndQuery(INDIRECT_LIGHT_QUERY);
+						if (mode == ORIGINAL)
+						prepareIndirectLight_original();
+						else if(mode == TEXARRAY)
+						prepareIndirectLight_texarray();
+						else if(mode == COMPUTE)
+						prepareIndirectLight_compute();
 				}
 
 				if (mCurrentLightType == SCENE_LIGHT)
@@ -754,14 +744,14 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT iMsg, WPARAM wParam, LPARAM lParam)
 					mNumSceneLights--;
 
 					prepareSpotMap(SCENE_LIGHT);
-	
-					TimerQueryBeginQuery(GBUFFER_QUERY);
-					prepareGBuffer(WindowWidth, WindowHeight);
-					TimerQueryEndQuery(GBUFFER_QUERY);
 
-					TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY);
-					prepareIndirectLight();
-					TimerQueryEndQuery(INDIRECT_LIGHT_QUERY);					
+					prepareGBuffer(WindowWidth, WindowHeight);
+						if (mode == ORIGINAL)
+						prepareIndirectLight_original();
+						else if(mode == TEXARRAY)
+						prepareIndirectLight_texarray();
+						else if(mode == COMPUTE)
+						prepareIndirectLight_compute();				
 				}
 
 				break;
@@ -841,60 +831,182 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT iMsg, WPARAM wParam, LPARAM lParam)
 
 			case VK_ADD:
 				
-				if (mNumRaysCount)
+				if (mode == ORIGINAL)
 				{
-					if (mNumRays < MAX_RAYS) mNumRays += 1;
-					resizeIndirectLight(WindowWidth, WindowHeight);
+					if (mNumRaysCount)
+					{
+						if (mNumRays_original < MAX_RAYS) mNumRays_original += 1;
+						resizeIndirectLight_original(WindowWidth, WindowHeight);
+					}
+					else if (mRadiusCount)
+					{
+						mRadius_original += 1;
+						resizeIndirectLight_original(WindowWidth, WindowHeight);
+					}
+					else if (mNumStepsCount)
+					{
+						mNumSteps_original += 1;
+						resizeIndirectLight_original(WindowWidth, WindowHeight);
+					}
+					else if (mEnvMapBrightnessCount)
+					{
+						mEnvMapBrightness_original += 1;
+						resizeIndirectLight_original(WindowWidth, WindowHeight);
+					}
+					else if (mSpreadCount)
+					{
+						mSpread_original += 1;
+						resizeIndirectLight_original(WindowWidth, WindowHeight);
+					}
 				}
-				else if (mRadiusCount)
+				
+				if (mode == TEXARRAY)
 				{
-					mRadius += 1;
-					resizeIndirectLight(WindowWidth, WindowHeight);
+					if (mNumRaysCount)
+					{
+						if (mNumRays_texarray < MAX_RAYS) mNumRays_texarray += 1;
+						resizeIndirectLight_texarray(WindowWidth, WindowHeight);
+					}
+					else if (mRadiusCount)
+					{
+						mRadius_texarray += 1;
+						resizeIndirectLight_texarray(WindowWidth, WindowHeight);
+					}
+					else if (mNumStepsCount)
+					{
+						mNumSteps_texarray += 1;
+						resizeIndirectLight_texarray(WindowWidth, WindowHeight);
+					}
+					else if (mEnvMapBrightnessCount)
+					{
+						mEnvMapBrightness_texarray += 1;
+						resizeIndirectLight_texarray(WindowWidth, WindowHeight);
+					}
+					else if (mSpreadCount)
+					{
+						mSpread_texarray += 1;
+						resizeIndirectLight_texarray(WindowWidth, WindowHeight);
+					}
 				}
-				else if (mNumStepsCount)
+
+				if (mode == COMPUTE)
 				{
-					mNumSteps += 1;
-					resizeIndirectLight(WindowWidth, WindowHeight);
-				}
-				else if (mEnvMapBrightnessCount)
-				{
-					mEnvMapBrightness += 1;
-					resizeIndirectLight(WindowWidth, WindowHeight);
-				}
-				else if (mSpreadCount)
-				{
-					mSpread += 1;
-					resizeIndirectLight(WindowWidth, WindowHeight);
+					if (mNumRaysCount)
+					{
+						if (mNumRays_compute < MAX_RAYS) mNumRays_compute += 1;
+						resizeIndirectLight_compute(WindowWidth, WindowHeight);
+					}
+					else if (mRadiusCount)
+					{
+						mRadius_compute += 1;
+						resizeIndirectLight_compute(WindowWidth, WindowHeight);
+					}
+					else if (mNumStepsCount)
+					{
+						mNumSteps_compute += 1;
+						resizeIndirectLight_compute(WindowWidth, WindowHeight);
+					}
+					else if (mEnvMapBrightnessCount)
+					{
+						mEnvMapBrightness_compute += 1;
+						resizeIndirectLight_compute(WindowWidth, WindowHeight);
+					}
+					else if (mSpreadCount)
+					{
+						mSpread_compute += 1;
+						resizeIndirectLight_compute(WindowWidth, WindowHeight);
+					}
 				}
 
 				break;
 
 			case VK_SUBTRACT:
 				
-				if (mNumRaysCount)
-				{
-					if (mNumRays > 3) mNumRays -= 1;
-					resizeIndirectLight(WindowWidth, WindowHeight);
+				if (mode == ORIGINAL)
+				{		
+					if (mNumRaysCount)
+					{
+						if (mNumRays_original > 3) mNumRays_original -= 1;
+						resizeIndirectLight_original(WindowWidth, WindowHeight);
+					}
+					else if (mRadiusCount)
+					{
+						mRadius_original -= 1;
+						resizeIndirectLight_original(WindowWidth, WindowHeight);
+					}
+					else if (mNumStepsCount)
+					{
+						mNumSteps_original -= 1;
+						resizeIndirectLight_original(WindowWidth, WindowHeight);
+					}
+					else if (mEnvMapBrightnessCount)
+					{
+						mEnvMapBrightness_original -= 1;
+						resizeIndirectLight_original(WindowWidth, WindowHeight);
+					}
+					else if (mSpreadCount)
+					{
+						mSpread_original -= 1;
+						resizeIndirectLight_original(WindowWidth, WindowHeight);
+					}
 				}
-				else if (mRadiusCount)
-				{
-					mRadius -= 1;
-					resizeIndirectLight(WindowWidth, WindowHeight);
+
+				if (mode == TEXARRAY)
+				{		
+					if (mNumRaysCount)
+					{
+						if (mNumRays_texarray > 3) mNumRays_texarray -= 1;
+						resizeIndirectLight_texarray(WindowWidth, WindowHeight);
+					}
+					else if (mRadiusCount)
+					{
+						mRadius_texarray -= 1;
+						resizeIndirectLight_texarray(WindowWidth, WindowHeight);
+					}
+					else if (mNumStepsCount)
+					{
+						mNumSteps_texarray -= 1;
+						resizeIndirectLight_texarray(WindowWidth, WindowHeight);
+					}
+					else if (mEnvMapBrightnessCount)
+					{
+						mEnvMapBrightness_texarray -= 1;
+						resizeIndirectLight_texarray(WindowWidth, WindowHeight);
+					}
+					else if (mSpreadCount)
+					{
+						mSpread_texarray -= 1;
+						resizeIndirectLight_texarray(WindowWidth, WindowHeight);
+					}
 				}
-				else if (mNumStepsCount)
-				{
-					mNumSteps -= 1;
-					resizeIndirectLight(WindowWidth, WindowHeight);
-				}
-				else if (mEnvMapBrightnessCount)
-				{
-					mEnvMapBrightness -= 1;
-					resizeIndirectLight(WindowWidth, WindowHeight);
-				}
-				else if (mSpreadCount)
-				{
-					mSpread -= 1;
-					resizeIndirectLight(WindowWidth, WindowHeight);
+
+				if (mode == COMPUTE)
+				{		
+					if (mNumRaysCount)
+					{
+						if (mNumRays_compute > 3) mNumRays_compute -= 1;
+						resizeIndirectLight_compute(WindowWidth, WindowHeight);
+					}
+					else if (mRadiusCount)
+					{
+						mRadius_compute -= 1;
+						resizeIndirectLight_compute(WindowWidth, WindowHeight);
+					}
+					else if (mNumStepsCount)
+					{
+						mNumSteps_compute -= 1;
+						resizeIndirectLight_compute(WindowWidth, WindowHeight);
+					}
+					else if (mEnvMapBrightnessCount)
+					{
+						mEnvMapBrightness_compute -= 1;
+						resizeIndirectLight_compute(WindowWidth, WindowHeight);
+					}
+					else if (mSpreadCount)
+					{
+						mSpread_compute -= 1;
+						resizeIndirectLight_compute(WindowWidth, WindowHeight);
+					}
 				}
 
 				break;
@@ -975,6 +1087,7 @@ void ToggleFullscreen(void)
 	}
 }
 
+POINT prevMousePos;
 
 int initialize(void)
 {
@@ -1062,8 +1175,7 @@ int initialize(void)
 	WindowWidth  = WIN_WIDTH;
 	WindowHeight = WIN_HEIGHT;
 
-	//warm up call to resize
-	resize(WindowWidth, WindowHeight);
+
 	
 
 	// calling following after getting value for perspective projection
@@ -1334,37 +1446,39 @@ int initialize(void)
 	}
 	
 
-	// INDIRECT LIGHT
-	if (PrepareIndirectLightPipeline() < 0)
+	// INDIRECT LIGHT - ORIGINAL
+	if (PrepareIndirectLightPipeline_original() < 0)
+	{
+		fprintf(gpFile, "Creating Indirect Light - Original Pipeline Failed. Exiting Now...\n");
+		uninitialize();
+		exit(0);
+	}
+	// TimerQuery
+	prepareIndirectLight_original();
+
+
+	// INDIRECT LIGHT - COMPUTE
+	if (PrepareIndirectLightPipeline_compute() < 0)
 	{
 		// debug
-		fprintf(gpFile, "Creating Indirect Light Pipeline Failed.Exiting Now...\n");
+		fprintf(gpFile, "Creating Indirect Light - Compute Pipeline Failed.Exiting Now...\n");
 		uninitialize();
 		exit(0);
 	}
-	TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY);
-	prepareIndirectLight();
-	TimerQueryEndQuery(INDIRECT_LIGHT_QUERY);
+	// TimerQuery
+	prepareIndirectLight_compute();
 	
-	// INDIRECT LIGHT - v20_6
-	if (PrepareIndirectLightPipeline_v20_6() < 0)
-	{
-		fprintf(gpFile, "Creating Indirect Light - V20_6 Pipeline Failed. Exiting Now...\n");
-		uninitialize();
-		exit(0);
-	}
-	//TimerQuery
-	prepareIndirectLight_v20_6();
 
-	// INDIRECT LIGHT - V20_20
-	if (PrepareIndirectLightPipeline_v20_20() < 0)
+	// INDIRECT LIGHT - TEXARRAY
+	if (PrepareIndirectLightPipeline_texarray() < 0)
 	{
-		fprintf(gpFile, "Creating Indirect Light - V20_20 Pipeline Failed. Exiting Now...\n");
+		fprintf(gpFile, "Creating Indirect Light - texarray Pipeline Failed. Exiting Now...\n");
 		uninitialize();
 		exit(0);
 	}
 	// Time Query
-	prepareIndirectLight_v20_20();
+	prepareIndirectLight_texarray();
+
 
 	// SHADER POOL
 	if (PrepareShaderPoolPipeline() < 0)
@@ -1407,11 +1521,19 @@ int initialize(void)
 	
 	mCurrentLightType  		= SCENE_LIGHT;
 
+	
+	POINT pos;
+	GetCursorPos(&pos);
+    MapWindowPoints(NULL, ghwnd, &pos, 1);
+
+	prevMousePos = pos;
 
 	// debug
 	//fprintf(gpFile, "Current Light Index %d\n", mCurrentPointLightIndex);
 
-
+		//warm up call to resize
+	resize(WindowWidth, WindowHeight);
+	
 	return 0;
 }
 
@@ -1422,6 +1544,10 @@ void resize(int width, int height)
 	{
 		height = 1;
 	}
+
+	// debug
+	//fprintf(gpFile, "Width  - %d\n", width);
+	//fprintf(gpFile, "Height - %d\n", height);
 
 	glViewport(0, 0, (GLsizei)width, (GLsizei)height);
 
@@ -1437,13 +1563,23 @@ void resize(int width, int height)
 		// reisze tone map
 		resizeToneMap(width, height);
 		
-		if (isIndirectLightBufferFilled())
-		{
-			// resize indirect light
-			resizeIndirectLight(width, height);
 
-			resizeFilter(width, height);
-		}
+			// resize indirect light
+			if ((mode == ORIGINAL) && isIndirectLightBufferFilled_original())
+			{
+				resizeIndirectLight_original(width, height);
+				resizeFilter(width, height);
+			}
+			else if ((mode == TEXARRAY) && isIndirectLightBufferFilled_texarray())
+			{
+				resizeIndirectLight_texarray(width, height);
+				resizeFilter(width, height);
+			}
+			else if ((mode == COMPUTE) && isIndirectLightBufferFilled_compute())
+			{
+				resizeIndirectLight_compute(width, height);
+				resizeFilter(width, height);
+			}
 	}
 
 	if (IsAntTweakBarInitialized())
@@ -1529,7 +1665,7 @@ GLvoid displayGBuffer(GLvoid)
 	glUseProgram(screen_quad);
 
 	glActiveTexture(GL_TEXTURE0);
-	glBindTexture(GL_TEXTURE_2D, getBuffer(b, FULL)); //mGBuffer.at(FULL).at(b)
+	glBindTexture(GL_TEXTURE_2D, getBuffer(NORMAL, FULL)); //mGBuffer.at(FULL).at(b)
 	glUniform1i(textureSamplerUniform_screen_quad, 0);
 
 	glBindVertexArray(vao_quad);
@@ -1614,11 +1750,31 @@ GLvoid displayToneMappedLight(GLvoid)
 
 GLvoid displayIndirectLight(GLvoid)
 {
-	GLuint resultTex = getIndirectLightResult();
+	GLuint resultTex = 0;
+	GLuint bufferWidth, bufferHeight;
+
+	if (mode == ORIGINAL)
+	{
+		resultTex 		= getIndirectLightResult_original();
+		bufferWidth 	= getCurrentBufferWidth_original();
+		bufferHeight 	= getCurrentBufferHeight_original();
+	}
+	else if (mode == TEXARRAY)
+	{
+		resultTex 		= getIndirectLightResult_texarray();
+		bufferWidth 	= getCurrentBufferWidth_texarray();
+		bufferHeight 	= getCurrentBufferHeight_texarray();
+	}
+	else if(mode == COMPUTE)
+	{
+		resultTex 		= getIndirectLightResult_compute();
+		bufferWidth 	= getCurrentBufferWidth_compute();
+		bufferHeight 	= getCurrentBufferHeight_compute();
+	}
 	
 	GLuint inputTex = resultTex;
 
-	upsampleSpatial(inputTex, getCurrentBufferWidth(), getCurrentBufferHeight()); // width height from indirect light
+	upsampleSpatial(inputTex, bufferWidth, bufferHeight); // width height from indirect light
 	
 	resultTex = getResult();
 
@@ -1907,6 +2063,7 @@ GLvoid displaySpotMap(GLvoid)
 
 	glUseProgram(0);
 
+
 	// reset
 	glViewport(0, 0, WindowWidth, WindowHeight);
 }
@@ -1923,44 +2080,155 @@ void DisplayInfo(void)
 	{	
 		PrintFont(glm::vec2(0.42f,  0.84f), 0.015f, Color(0.80f, 0.80f, 0.80f), "Frame Interval: %.2f", GetFrameInterval());
 
-		// set 1
-		PrintFont(glm::vec2(0.42f,  0.77f), 0.015f, Color(0.80f, 0.80f, 0.80f), "CPU time - indirect: %.4f", GetCpuElapsedTime(INDIRECT_LIGHT_QUERY));
-		PrintFont(glm::vec2(0.42f,  0.70f), 0.015f, Color(0.80f, 0.80f, 0.80f), "GPU time - indirect: %.4f", GetGpuElapsedTime(INDIRECT_LIGHT_QUERY));
-		PrintFont(glm::vec2(0.42f,  0.63f), 0.015f, Color(0.80f, 0.80f, 0.80f), "CPU time - indirect - intersect: %.4f", GetCpuElapsedTime(INTERSECT_QUERY));
-		PrintFont(glm::vec2(0.42f,  0.56f), 0.015f, Color(0.80f, 0.80f, 0.80f), "GPU time - indirect - intersect: %.4f", GetGpuElapsedTime(INTERSECT_QUERY));
-		PrintFont(glm::vec2(0.42f,  0.49f), 0.015f, Color(0.80f, 0.80f, 0.80f), "CPU time - indirect - spot look up: %.4f", GetCpuElapsedTime(SPOT_LOOK_UP_QUERY));
-		PrintFont(glm::vec2(0.42f,  0.42f), 0.015f, Color(0.80f, 0.80f, 0.80f), "GPU time - indirect - spot look up: %.4f", GetGpuElapsedTime(SPOT_LOOK_UP_QUERY));
-		PrintFont(glm::vec2(0.42f,  0.35f), 0.015f, Color(0.80f, 0.80f, 0.80f), "CPU time - indirect - clamp to zero: %.4f", GetCpuElapsedTime(CLAMP_TO_ZERO_QUERY));
-		PrintFont(glm::vec2(0.42f,  0.28f), 0.015f, Color(0.80f, 0.80f, 0.80f), "GPU time - indirect - clamp to zero: %.4f", GetGpuElapsedTime(CLAMP_TO_ZERO_QUERY));
-		PrintFont(glm::vec2(0.42f,  0.21f), 0.015f, Color(0.80f, 0.80f, 0.80f), "CPU time - gbuffer: %.4f", GetCpuElapsedTime(GBUFFER_QUERY));
-		PrintFont(glm::vec2(0.42f,  0.14f), 0.015f, Color(0.80f, 0.80f, 0.80f), "GPU time - gbuffer: %.4f", GetGpuElapsedTime(GBUFFER_QUERY));
-		PrintFont(glm::vec2(0.42f,  0.07f), 0.015f, Color(0.80f, 0.80f, 0.80f), "CPU time - spotmap: %.4f", GetCpuElapsedTime(SPOTMAP_QUERY));
-		PrintFont(glm::vec2(0.42f,  0.00f), 0.015f, Color(0.80f, 0.80f, 0.80f), "GPU time - spotmap: %.4f", GetGpuElapsedTime(SPOTMAP_QUERY));
-		PrintFont(glm::vec2(0.42f, -0.07f), 0.015f, Color(0.80f, 0.80f, 0.80f), "CPU time - voxel: %.4f", GetCpuElapsedTime(VOXEL_QUERY));
-		PrintFont(glm::vec2(0.42f, -0.14f), 0.015f, Color(0.80f, 0.80f, 0.80f), "GPU time - voxel: %.4f", GetGpuElapsedTime(VOXEL_QUERY));
-		PrintFont(glm::vec2(0.42f, -0.21f), 0.015f, Color(0.80f, 0.80f, 0.80f), "CPU time - spot shadow map: %.4f", GetCpuElapsedTime(SPOT_SHADOW_MAP_QUERY));
-		PrintFont(glm::vec2(0.42f, -0.28f), 0.015f, Color(0.80f, 0.80f, 0.80f), "GPU time - spot shadow map: %.4f", GetGpuElapsedTime(SPOT_SHADOW_MAP_QUERY));
-		PrintFont(glm::vec2(0.42f, -0.35f), 0.015f, Color(0.80f, 0.80f, 0.80f), "CPU time - point shadow map: %.4f", GetCpuElapsedTime(POINT_SHADOW_MAP_QUERY));
-		PrintFont(glm::vec2(0.42f, -0.42f), 0.015f, Color(0.80f, 0.80f, 0.80f), "GPU time - point shadow map: %.4f", GetGpuElapsedTime(POINT_SHADOW_MAP_QUERY));
-		PrintFont(glm::vec2(0.42f, -0.49f), 0.015f, Color(0.80f, 0.80f, 0.80f), "CPU time - mip map: %.4f", GetCpuElapsedTime(MIP_MAP_QUERY));
-		PrintFont(glm::vec2(0.42f, -0.56f), 0.015f, Color(0.80f, 0.80f, 0.80f), "GPU time - mip map: %.4f", GetGpuElapsedTime(MIP_MAP_QUERY));
+		// MODE - ORIGINAL
+		if (mode == ORIGINAL)
+		{
+			PrintFont(glm::vec2(0.42f,  0.77f), 0.015f, Color(0.80f, 0.80f, 0.80f), "CPU time - indirect: %.4f", GetCpuElapsedTime(INDIRECT_LIGHT_QUERY_ORIGINAL));
+			PrintFont(glm::vec2(0.42f,  0.70f), 0.015f, Color(0.80f, 0.80f, 0.80f), "GPU time - indirect: %.4f", GetGpuElapsedTime(INDIRECT_LIGHT_QUERY_ORIGINAL));
+			PrintFont(glm::vec2(0.42f,  0.63f), 0.015f, Color(0.80f, 0.80f, 0.80f), "CPU time - indirect - intersect: %.4f", GetCpuElapsedTime(INTERSECT_QUERY_ORIGINAL));
+			PrintFont(glm::vec2(0.42f,  0.56f), 0.015f, Color(0.80f, 0.80f, 0.80f), "GPU time - indirect - intersect: %.4f", GetGpuElapsedTime(INTERSECT_QUERY_ORIGINAL));
+			PrintFont(glm::vec2(0.42f,  0.49f), 0.015f, Color(0.80f, 0.80f, 0.80f), "CPU time - indirect - spot look up: %.4f", GetCpuElapsedTime(SPOT_LOOK_UP_QUERY_ORIGINAL));
+			PrintFont(glm::vec2(0.42f,  0.42f), 0.015f, Color(0.80f, 0.80f, 0.80f), "GPU time - indirect - spot look up: %.4f", GetGpuElapsedTime(SPOT_LOOK_UP_QUERY_ORIGINAL));
+			PrintFont(glm::vec2(0.42f,  0.35f), 0.015f, Color(0.80f, 0.80f, 0.80f), "CPU time - indirect - clamp to zero: %.4f", GetCpuElapsedTime(CLAMP_TO_ZERO_QUERY_ORIGINAL));
+			PrintFont(glm::vec2(0.42f,  0.28f), 0.015f, Color(0.80f, 0.80f, 0.80f), "GPU time - indirect - clamp to zero: %.4f", GetGpuElapsedTime(CLAMP_TO_ZERO_QUERY_ORIGINAL));
+			PrintFont(glm::vec2(0.42f,  0.21f), 0.015f, Color(0.80f, 0.80f, 0.80f), "CPU time - gbuffer: %.4f", GetCpuElapsedTime(GBUFFER_QUERY));
+			PrintFont(glm::vec2(0.42f,  0.14f), 0.015f, Color(0.80f, 0.80f, 0.80f), "GPU time - gbuffer: %.4f", GetGpuElapsedTime(GBUFFER_QUERY));
+			PrintFont(glm::vec2(0.42f,  0.07f), 0.015f, Color(0.80f, 0.80f, 0.80f), "CPU time - spotmap: %.4f", GetCpuElapsedTime(SPOTMAP_QUERY));
+			PrintFont(glm::vec2(0.42f,  0.00f), 0.015f, Color(0.80f, 0.80f, 0.80f), "GPU time - spotmap: %.4f", GetGpuElapsedTime(SPOTMAP_QUERY));
+			PrintFont(glm::vec2(0.42f, -0.07f), 0.015f, Color(0.80f, 0.80f, 0.80f), "CPU time - voxel: %.4f", GetCpuElapsedTime(VOXEL_QUERY));
+			PrintFont(glm::vec2(0.42f, -0.14f), 0.015f, Color(0.80f, 0.80f, 0.80f), "GPU time - voxel: %.4f", GetGpuElapsedTime(VOXEL_QUERY));
+			PrintFont(glm::vec2(0.42f, -0.21f), 0.015f, Color(0.80f, 0.80f, 0.80f), "CPU time - spot shadow map: %.4f", GetCpuElapsedTime(SPOT_SHADOW_MAP_QUERY));
+			PrintFont(glm::vec2(0.42f, -0.28f), 0.015f, Color(0.80f, 0.80f, 0.80f), "GPU time - spot shadow map: %.4f", GetGpuElapsedTime(SPOT_SHADOW_MAP_QUERY));
+			PrintFont(glm::vec2(0.42f, -0.35f), 0.015f, Color(0.80f, 0.80f, 0.80f), "CPU time - point shadow map: %.4f", GetCpuElapsedTime(POINT_SHADOW_MAP_QUERY));
+			PrintFont(glm::vec2(0.42f, -0.42f), 0.015f, Color(0.80f, 0.80f, 0.80f), "GPU time - point shadow map: %.4f", GetGpuElapsedTime(POINT_SHADOW_MAP_QUERY));
+			PrintFont(glm::vec2(0.42f, -0.49f), 0.015f, Color(0.80f, 0.80f, 0.80f), "CPU time - mip map: %.4f", GetCpuElapsedTime(MIP_MAP_QUERY));
+			PrintFont(glm::vec2(0.42f, -0.56f), 0.015f, Color(0.80f, 0.80f, 0.80f), "GPU time - mip map: %.4f", GetGpuElapsedTime(MIP_MAP_QUERY));
 
-		PrintFont(glm::vec2(0.42f, -0.76f), 0.015f, Color(0.80f, 0.80f, 0.80f), "Number Of Rays: %d", mNumRays);
+			PrintFont(glm::vec2(0.42f, -0.76f), 0.015f, Color(0.80f, 0.80f, 0.80f), "Number Of Rays: %d", mNumRays_original);
+			PrintFont(glm::vec2(0.42f, -0.83f), 0.015f, Color(0.80f, 0.80f, 0.80f), "Mode: %s", (mode==0) ? "Original" : (mode==1) ? "TexArray" : "Compute");
+		}
+
+		// MODE - COMPUTE
+		if (mode == COMPUTE)
+		{
+			PrintFont(glm::vec2(0.42f,  0.77f), 0.015f, Color(0.80f, 0.80f, 0.80f), "CPU time - indirect: %.4f", GetCpuElapsedTime(INDIRECT_LIGHT_QUERY_COMPUTE));
+			PrintFont(glm::vec2(0.42f,  0.70f), 0.015f, Color(0.80f, 0.80f, 0.80f), "GPU time - indirect: %.4f", GetGpuElapsedTime(INDIRECT_LIGHT_QUERY_COMPUTE));
+			PrintFont(glm::vec2(0.42f,  0.63f), 0.015f, Color(0.80f, 0.80f, 0.80f), "CPU time - indirect - intersect: %.4f", GetCpuElapsedTime(INTERSECT_QUERY_COMPUTE));
+			PrintFont(glm::vec2(0.42f,  0.56f), 0.015f, Color(0.80f, 0.80f, 0.80f), "GPU time - indirect - intersect: %.4f", GetGpuElapsedTime(INTERSECT_QUERY_COMPUTE));
+			PrintFont(glm::vec2(0.42f,  0.49f), 0.015f, Color(0.80f, 0.80f, 0.80f), "CPU time - indirect - spot look up: %.4f", GetCpuElapsedTime(SPOT_LOOK_UP_QUERY_COMPUTE));
+			PrintFont(glm::vec2(0.42f,  0.42f), 0.015f, Color(0.80f, 0.80f, 0.80f), "GPU time - indirect - spot look up: %.4f", GetGpuElapsedTime(SPOT_LOOK_UP_QUERY_COMPUTE));
+			PrintFont(glm::vec2(0.42f,  0.35f), 0.015f, Color(0.80f, 0.80f, 0.80f), "CPU time - indirect - clamp to zero: %.4f", GetCpuElapsedTime(CLAMP_TO_ZERO_QUERY_COMPUTE));
+			PrintFont(glm::vec2(0.42f,  0.28f), 0.015f, Color(0.80f, 0.80f, 0.80f), "GPU time - indirect - clamp to zero: %.4f", GetGpuElapsedTime(CLAMP_TO_ZERO_QUERY_COMPUTE));
+			PrintFont(glm::vec2(0.42f,  0.21f), 0.015f, Color(0.80f, 0.80f, 0.80f), "CPU time - gbuffer: %.4f", GetCpuElapsedTime(GBUFFER_QUERY));
+			PrintFont(glm::vec2(0.42f,  0.14f), 0.015f, Color(0.80f, 0.80f, 0.80f), "GPU time - gbuffer: %.4f", GetGpuElapsedTime(GBUFFER_QUERY));
+			PrintFont(glm::vec2(0.42f,  0.07f), 0.015f, Color(0.80f, 0.80f, 0.80f), "CPU time - spotmap: %.4f", GetCpuElapsedTime(SPOTMAP_QUERY));
+			PrintFont(glm::vec2(0.42f,  0.00f), 0.015f, Color(0.80f, 0.80f, 0.80f), "GPU time - spotmap: %.4f", GetGpuElapsedTime(SPOTMAP_QUERY));
+			PrintFont(glm::vec2(0.42f, -0.07f), 0.015f, Color(0.80f, 0.80f, 0.80f), "CPU time - voxel: %.4f", GetCpuElapsedTime(VOXEL_QUERY));
+			PrintFont(glm::vec2(0.42f, -0.14f), 0.015f, Color(0.80f, 0.80f, 0.80f), "GPU time - voxel: %.4f", GetGpuElapsedTime(VOXEL_QUERY));
+			PrintFont(glm::vec2(0.42f, -0.21f), 0.015f, Color(0.80f, 0.80f, 0.80f), "CPU time - spot shadow map: %.4f", GetCpuElapsedTime(SPOT_SHADOW_MAP_QUERY));
+			PrintFont(glm::vec2(0.42f, -0.28f), 0.015f, Color(0.80f, 0.80f, 0.80f), "GPU time - spot shadow map: %.4f", GetGpuElapsedTime(SPOT_SHADOW_MAP_QUERY));
+			PrintFont(glm::vec2(0.42f, -0.35f), 0.015f, Color(0.80f, 0.80f, 0.80f), "CPU time - point shadow map: %.4f", GetCpuElapsedTime(POINT_SHADOW_MAP_QUERY));
+			PrintFont(glm::vec2(0.42f, -0.42f), 0.015f, Color(0.80f, 0.80f, 0.80f), "GPU time - point shadow map: %.4f", GetGpuElapsedTime(POINT_SHADOW_MAP_QUERY));
+			PrintFont(glm::vec2(0.42f, -0.49f), 0.015f, Color(0.80f, 0.80f, 0.80f), "CPU time - mip map: %.4f", GetCpuElapsedTime(MIP_MAP_QUERY));
+			PrintFont(glm::vec2(0.42f, -0.56f), 0.015f, Color(0.80f, 0.80f, 0.80f), "GPU time - mip map: %.4f", GetGpuElapsedTime(MIP_MAP_QUERY));
+
+			PrintFont(glm::vec2(0.42f, -0.76f), 0.015f, Color(0.80f, 0.80f, 0.80f), "Number Of Rays: %d", mNumRays_compute);
+			PrintFont(glm::vec2(0.42f, -0.83f), 0.015f, Color(0.80f, 0.80f, 0.80f), "Mode: %s", (mode==0) ? "Original" : (mode==1) ? "TexArray" : "Compute");
+		}
+
+		// MODE - TEXARRAY
+		if (mode == TEXARRAY)
+		{
+			PrintFont(glm::vec2(0.42f,  0.77f), 0.015f, Color(0.80f, 0.80f, 0.80f), "CPU time - indirect: %.4f", GetCpuElapsedTime(INDIRECT_LIGHT_QUERY_TEXARRAY));
+			PrintFont(glm::vec2(0.42f,  0.70f), 0.015f, Color(0.80f, 0.80f, 0.80f), "GPU time - indirect: %.4f", GetGpuElapsedTime(INDIRECT_LIGHT_QUERY_TEXARRAY));
+			PrintFont(glm::vec2(0.42f,  0.63f), 0.015f, Color(0.80f, 0.80f, 0.80f), "CPU time - indirect - intersect: %.4f", GetCpuElapsedTime(INTERSECT_QUERY_TEXARRAY));
+			PrintFont(glm::vec2(0.42f,  0.56f), 0.015f, Color(0.80f, 0.80f, 0.80f), "GPU time - indirect - intersect: %.4f", GetGpuElapsedTime(INTERSECT_QUERY_TEXARRAY));
+			PrintFont(glm::vec2(0.42f,  0.49f), 0.015f, Color(0.80f, 0.80f, 0.80f), "CPU time - indirect - spot look up: %.4f", GetCpuElapsedTime(SPOT_LOOK_UP_QUERY_TEXARRAY));
+			PrintFont(glm::vec2(0.42f,  0.42f), 0.015f, Color(0.80f, 0.80f, 0.80f), "GPU time - indirect - spot look up: %.4f", GetGpuElapsedTime(SPOT_LOOK_UP_QUERY_TEXARRAY));
+			PrintFont(glm::vec2(0.42f,  0.35f), 0.015f, Color(0.80f, 0.80f, 0.80f), "CPU time - indirect - clamp to zero: %.4f", GetCpuElapsedTime(CLAMP_TO_ZERO_QUERY_TEXARRAY));
+			PrintFont(glm::vec2(0.42f,  0.28f), 0.015f, Color(0.80f, 0.80f, 0.80f), "GPU time - indirect - clamp to zero: %.4f", GetGpuElapsedTime(CLAMP_TO_ZERO_QUERY_TEXARRAY));
+			PrintFont(glm::vec2(0.42f,  0.21f), 0.015f, Color(0.80f, 0.80f, 0.80f), "CPU time - gbuffer: %.4f", GetCpuElapsedTime(GBUFFER_QUERY));
+			PrintFont(glm::vec2(0.42f,  0.14f), 0.015f, Color(0.80f, 0.80f, 0.80f), "GPU time - gbuffer: %.4f", GetGpuElapsedTime(GBUFFER_QUERY));
+			PrintFont(glm::vec2(0.42f,  0.07f), 0.015f, Color(0.80f, 0.80f, 0.80f), "CPU time - spotmap: %.4f", GetCpuElapsedTime(SPOTMAP_QUERY));
+			PrintFont(glm::vec2(0.42f,  0.00f), 0.015f, Color(0.80f, 0.80f, 0.80f), "GPU time - spotmap: %.4f", GetGpuElapsedTime(SPOTMAP_QUERY));
+			PrintFont(glm::vec2(0.42f, -0.07f), 0.015f, Color(0.80f, 0.80f, 0.80f), "CPU time - voxel: %.4f", GetCpuElapsedTime(VOXEL_QUERY));
+			PrintFont(glm::vec2(0.42f, -0.14f), 0.015f, Color(0.80f, 0.80f, 0.80f), "GPU time - voxel: %.4f", GetGpuElapsedTime(VOXEL_QUERY));
+			PrintFont(glm::vec2(0.42f, -0.21f), 0.015f, Color(0.80f, 0.80f, 0.80f), "CPU time - spot shadow map: %.4f", GetCpuElapsedTime(SPOT_SHADOW_MAP_QUERY));
+			PrintFont(glm::vec2(0.42f, -0.28f), 0.015f, Color(0.80f, 0.80f, 0.80f), "GPU time - spot shadow map: %.4f", GetGpuElapsedTime(SPOT_SHADOW_MAP_QUERY));
+			PrintFont(glm::vec2(0.42f, -0.35f), 0.015f, Color(0.80f, 0.80f, 0.80f), "CPU time - point shadow map: %.4f", GetCpuElapsedTime(POINT_SHADOW_MAP_QUERY));
+			PrintFont(glm::vec2(0.42f, -0.42f), 0.015f, Color(0.80f, 0.80f, 0.80f), "GPU time - point shadow map: %.4f", GetGpuElapsedTime(POINT_SHADOW_MAP_QUERY));
+			PrintFont(glm::vec2(0.42f, -0.49f), 0.015f, Color(0.80f, 0.80f, 0.80f), "CPU time - mip map: %.4f", GetCpuElapsedTime(MIP_MAP_QUERY));
+			PrintFont(glm::vec2(0.42f, -0.56f), 0.015f, Color(0.80f, 0.80f, 0.80f), "GPU time - mip map: %.4f", GetGpuElapsedTime(MIP_MAP_QUERY));
+
+			PrintFont(glm::vec2(0.42f, -0.76f), 0.015f, Color(0.80f, 0.80f, 0.80f), "Number Of Rays: %d", mNumRays_texarray);
+			PrintFont(glm::vec2(0.42f, -0.83f), 0.015f, Color(0.80f, 0.80f, 0.80f), "Mode: %s", (mode==0) ? "Original" : (mode==1) ? "TexArray" : "Compute");
+		}
 	}
 
 	if(showLineCount)
 	{
-
 		PrintFont(glm::vec2(0.42f, -0.76f), 0.015f, Color(0.80f, 0.80f, 0.80f), "Total Lines of Code: %d", GetTotalCodeLinesCount());
 	}
 }
 
 
+float deltaTime = 0.0f;
+float horizontalAngle = 3.14f;
+float verticalAngle = 0.0f;
+float mouseSpeed = 0.005f;
+float speed = 3.0f; // 3 units / second
 
 void display(void)
 {
 	//code
 
+	POINT currentMousePos;
+	GetCursorPos(&currentMousePos);
+    MapWindowPoints(NULL, ghwnd, &currentMousePos, 1);
+
+	// Compute new orientation
+	horizontalAngle += mouseSpeed * float(WindowWidth/2  - currentMousePos.x );
+	verticalAngle   += mouseSpeed * float(WindowHeight/2 - currentMousePos.y );
+
+	// Direction : Spherical coordinates to Cartesian coordinates conversion
+	glm::vec3 direction(
+		cos(verticalAngle) * sin(horizontalAngle), 
+		sin(verticalAngle),
+		cos(verticalAngle) * cos(horizontalAngle)
+	);
+
+	// Right vector
+	glm::vec3 right = glm::vec3(
+		sin(horizontalAngle - 3.14f/2.0f), 
+		0,
+		cos(horizontalAngle - 3.14f/2.0f)
+	);
+	
+	// Up vector
+	glm::vec3 up = glm::cross( right, direction );
+
+	glm::vec3 position = mCamera->getUserPosition();
+
+	// Move forward
+	if (::GetAsyncKeyState(VK_UP) & 0x8000f){
+		position += direction * deltaTime * speed;
+	}
+	// Move backward
+	if (::GetAsyncKeyState(VK_DOWN) & 0x8000f){
+		position -= direction * deltaTime * speed;
+	}
+	// Strafe right
+	if (::GetAsyncKeyState(VK_RIGHT) & 0x8000f){
+		position += right * deltaTime * speed;
+	}
+	// Strafe left
+	if (::GetAsyncKeyState(VK_LEFT) & 0x8000f){
+		position -= right * deltaTime * speed;
+	}
+
+	mCamera->updateViewMatrix(position, 
+							position+direction, 
+							up);
 
 	TimeManagerUpdate();
 	
@@ -1985,9 +2253,24 @@ void display(void)
 				prepareGBuffer(WindowWidth, WindowHeight);
 				TimerQueryEndQuery(GBUFFER_QUERY);
 
-				TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY);
-				prepareIndirectLight_v20_6();
-				TimerQueryEndQuery(INDIRECT_LIGHT_QUERY);
+				if (mode == ORIGINAL)
+				{
+					TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY_ORIGINAL);
+					prepareIndirectLight_original();
+					TimerQueryEndQuery(INDIRECT_LIGHT_QUERY_ORIGINAL);
+				}
+				else if(mode == TEXARRAY)
+				{
+					TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY_TEXARRAY);
+					prepareIndirectLight_texarray();
+					TimerQueryEndQuery(INDIRECT_LIGHT_QUERY_TEXARRAY);
+				}
+				else if(mode == COMPUTE)
+				{
+					TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY_COMPUTE);
+					prepareIndirectLight_compute();
+					TimerQueryEndQuery(INDIRECT_LIGHT_QUERY_COMPUTE);
+				}
 			}
 
 			if (mCurrentLightType == SCENE_LIGHT)
@@ -2007,9 +2290,24 @@ void display(void)
 				prepareGBuffer(WindowWidth, WindowHeight);
 				TimerQueryEndQuery(GBUFFER_QUERY);
 
-				TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY);
-				prepareIndirectLight();
-				TimerQueryEndQuery(INDIRECT_LIGHT_QUERY);
+				if (mode == ORIGINAL)
+				{
+					TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY_ORIGINAL);
+					prepareIndirectLight_original();
+					TimerQueryEndQuery(INDIRECT_LIGHT_QUERY_ORIGINAL);
+				}
+				else if(mode == TEXARRAY)
+				{
+					TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY_TEXARRAY);
+					prepareIndirectLight_texarray();
+					TimerQueryEndQuery(INDIRECT_LIGHT_QUERY_TEXARRAY);
+				}
+				else if(mode == COMPUTE)
+				{
+					TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY_COMPUTE);
+					prepareIndirectLight_compute();
+					TimerQueryEndQuery(INDIRECT_LIGHT_QUERY_COMPUTE);
+				}
 			}
 		}
 		else if (mChangeAngle == 1)
@@ -2034,9 +2332,24 @@ void display(void)
 				prepareGBuffer(WindowWidth, WindowHeight);
 				TimerQueryEndQuery(GBUFFER_QUERY);
 
-				TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY);
-				prepareIndirectLight();
-				TimerQueryEndQuery(INDIRECT_LIGHT_QUERY);
+				if (mode == ORIGINAL)
+				{
+					TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY_ORIGINAL);
+					prepareIndirectLight_original();
+					TimerQueryEndQuery(INDIRECT_LIGHT_QUERY_ORIGINAL);
+				}
+				else if(mode == TEXARRAY)
+				{
+					TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY_TEXARRAY);
+					prepareIndirectLight_texarray();
+					TimerQueryEndQuery(INDIRECT_LIGHT_QUERY_TEXARRAY);
+				}
+				else if(mode == COMPUTE)
+				{
+					TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY_COMPUTE);
+					prepareIndirectLight_compute();
+					TimerQueryEndQuery(INDIRECT_LIGHT_QUERY_COMPUTE);
+				}
 			}
 
 			if (mCurrentLightType == SCENE_LIGHT)
@@ -2059,9 +2372,24 @@ void display(void)
 				prepareGBuffer(WindowWidth, WindowHeight);
 				TimerQueryEndQuery(GBUFFER_QUERY);
 
-				TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY);
-				prepareIndirectLight();
-				TimerQueryEndQuery(INDIRECT_LIGHT_QUERY);
+				if (mode == ORIGINAL)
+				{
+					TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY_ORIGINAL);
+					prepareIndirectLight_original();
+					TimerQueryEndQuery(INDIRECT_LIGHT_QUERY_ORIGINAL);
+				}
+				else if(mode == TEXARRAY)
+				{
+					TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY_TEXARRAY);
+					prepareIndirectLight_texarray();
+					TimerQueryEndQuery(INDIRECT_LIGHT_QUERY_TEXARRAY);
+				}
+				else if(mode == COMPUTE)
+				{
+					TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY_COMPUTE);
+					prepareIndirectLight_compute();
+					TimerQueryEndQuery(INDIRECT_LIGHT_QUERY_COMPUTE);
+				}
 			}
 		}
 		else if (mChangeLightColor == 1)
@@ -2083,9 +2411,24 @@ void display(void)
 				prepareGBuffer(WindowWidth, WindowHeight);
 				TimerQueryEndQuery(GBUFFER_QUERY);
 
-				TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY);
-				prepareIndirectLight();
-				TimerQueryEndQuery(INDIRECT_LIGHT_QUERY);
+				if (mode == ORIGINAL)
+				{
+					TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY_ORIGINAL);
+					prepareIndirectLight_original();
+					TimerQueryEndQuery(INDIRECT_LIGHT_QUERY_ORIGINAL);
+				}
+				else if(mode == TEXARRAY)
+				{
+					TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY_TEXARRAY);
+					prepareIndirectLight_texarray();
+					TimerQueryEndQuery(INDIRECT_LIGHT_QUERY_TEXARRAY);
+				}
+				else if(mode == COMPUTE)
+				{
+					TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY_COMPUTE);
+					prepareIndirectLight_compute();
+					TimerQueryEndQuery(INDIRECT_LIGHT_QUERY_COMPUTE);
+				}
 			}
 
 			if (mCurrentLightType == SCENE_LIGHT)
@@ -2105,9 +2448,24 @@ void display(void)
 				prepareGBuffer(WindowWidth, WindowHeight);
 				TimerQueryEndQuery(GBUFFER_QUERY);
 
-				TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY);
-				prepareIndirectLight();
-				TimerQueryEndQuery(INDIRECT_LIGHT_QUERY);
+				if (mode == ORIGINAL)
+				{
+					TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY_ORIGINAL);
+					prepareIndirectLight_original();
+					TimerQueryEndQuery(INDIRECT_LIGHT_QUERY_ORIGINAL);
+				}
+				else if(mode == TEXARRAY)
+				{
+					TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY_TEXARRAY);
+					prepareIndirectLight_texarray();
+					TimerQueryEndQuery(INDIRECT_LIGHT_QUERY_TEXARRAY);
+				}
+				else if(mode == COMPUTE)
+				{
+					TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY_COMPUTE);
+					prepareIndirectLight_compute();
+					TimerQueryEndQuery(INDIRECT_LIGHT_QUERY_COMPUTE);
+				}
 			}
 		}
 		else if (mOrbitTheLight == 1)
@@ -2133,9 +2491,24 @@ void display(void)
 				prepareGBuffer(WindowWidth, WindowHeight);
 				TimerQueryEndQuery(GBUFFER_QUERY);
 
-				TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY);
-				prepareIndirectLight();
-				TimerQueryEndQuery(INDIRECT_LIGHT_QUERY);
+				if (mode == ORIGINAL)
+				{
+					TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY_ORIGINAL);
+					prepareIndirectLight_original();
+					TimerQueryEndQuery(INDIRECT_LIGHT_QUERY_ORIGINAL);
+				}
+				else if(mode == TEXARRAY)
+				{
+					TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY_TEXARRAY);
+					prepareIndirectLight_texarray();
+					TimerQueryEndQuery(INDIRECT_LIGHT_QUERY_TEXARRAY);
+				}
+				else if(mode == COMPUTE)
+				{
+					TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY_COMPUTE);
+					prepareIndirectLight_compute();
+					TimerQueryEndQuery(INDIRECT_LIGHT_QUERY_COMPUTE);
+				}
 			}
 		}
 	}
@@ -2161,9 +2534,24 @@ void display(void)
 				prepareGBuffer(WindowWidth, WindowHeight);
 				TimerQueryEndQuery(GBUFFER_QUERY);
 
-				TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY);
-				prepareIndirectLight();
-				TimerQueryEndQuery(INDIRECT_LIGHT_QUERY);
+				if (mode == ORIGINAL)
+				{
+					TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY_ORIGINAL);
+					prepareIndirectLight_original();
+					TimerQueryEndQuery(INDIRECT_LIGHT_QUERY_ORIGINAL);
+				}
+				else if(mode == TEXARRAY)
+				{
+					TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY_TEXARRAY);
+					prepareIndirectLight_texarray();
+					TimerQueryEndQuery(INDIRECT_LIGHT_QUERY_TEXARRAY);
+				}
+				else if(mode == COMPUTE)
+				{
+					TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY_COMPUTE);
+					prepareIndirectLight_compute();
+					TimerQueryEndQuery(INDIRECT_LIGHT_QUERY_COMPUTE);
+				}
 			}
 					
 			if (mCurrentLightType == SCENE_LIGHT)
@@ -2183,9 +2571,24 @@ void display(void)
 				prepareGBuffer(WindowWidth, WindowHeight);
 				TimerQueryEndQuery(GBUFFER_QUERY);
 
-				TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY);
-				prepareIndirectLight();
-				TimerQueryEndQuery(INDIRECT_LIGHT_QUERY);
+				if (mode == ORIGINAL)
+				{
+					TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY_ORIGINAL);
+					prepareIndirectLight_original();
+					TimerQueryEndQuery(INDIRECT_LIGHT_QUERY_ORIGINAL);
+				}
+				else if(mode == TEXARRAY)
+				{
+					TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY_TEXARRAY);
+					prepareIndirectLight_texarray();
+					TimerQueryEndQuery(INDIRECT_LIGHT_QUERY_TEXARRAY);
+				}
+				else if(mode == COMPUTE)
+				{
+					TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY_COMPUTE);
+					prepareIndirectLight_compute();
+					TimerQueryEndQuery(INDIRECT_LIGHT_QUERY_COMPUTE);
+				}
 			}
 		}
 		else if (mChangeAngle == 1)
@@ -2207,9 +2610,24 @@ void display(void)
 				prepareGBuffer(WindowWidth, WindowHeight);
 				TimerQueryEndQuery(GBUFFER_QUERY);
 
-				TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY);
-				prepareIndirectLight();
-				TimerQueryEndQuery(INDIRECT_LIGHT_QUERY);
+				if (mode == ORIGINAL)
+				{
+					TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY_ORIGINAL);
+					prepareIndirectLight_original();
+					TimerQueryEndQuery(INDIRECT_LIGHT_QUERY_ORIGINAL);
+				}
+				else if(mode == TEXARRAY)
+				{
+					TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY_TEXARRAY);
+					prepareIndirectLight_texarray();
+					TimerQueryEndQuery(INDIRECT_LIGHT_QUERY_TEXARRAY);
+				}
+				else if(mode == COMPUTE)
+				{
+					TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY_COMPUTE);
+					prepareIndirectLight_compute();
+					TimerQueryEndQuery(INDIRECT_LIGHT_QUERY_COMPUTE);
+				}
 			}
 					
 			if (mCurrentLightType == SCENE_LIGHT)
@@ -2229,9 +2647,24 @@ void display(void)
 				prepareGBuffer(WindowWidth, WindowHeight);
 				TimerQueryEndQuery(GBUFFER_QUERY);
 
-				TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY);
-				prepareIndirectLight();
-				TimerQueryEndQuery(INDIRECT_LIGHT_QUERY);
+				if (mode == ORIGINAL)
+				{
+					TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY_ORIGINAL);
+					prepareIndirectLight_original();
+					TimerQueryEndQuery(INDIRECT_LIGHT_QUERY_ORIGINAL);
+				}
+				else if(mode == TEXARRAY)
+				{
+					TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY_TEXARRAY);
+					prepareIndirectLight_texarray();
+					TimerQueryEndQuery(INDIRECT_LIGHT_QUERY_TEXARRAY);
+				}
+				else if(mode == COMPUTE)
+				{
+					TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY_COMPUTE);
+					prepareIndirectLight_compute();
+					TimerQueryEndQuery(INDIRECT_LIGHT_QUERY_COMPUTE);
+				}
 			}
 		}
 		else if (mChangeLightColor == 1)
@@ -2253,9 +2686,24 @@ void display(void)
 				prepareGBuffer(WindowWidth, WindowHeight);
 				TimerQueryEndQuery(GBUFFER_QUERY);
 
-				TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY);
-				prepareIndirectLight();
-				TimerQueryEndQuery(INDIRECT_LIGHT_QUERY);
+				if (mode == ORIGINAL)
+				{
+					TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY_ORIGINAL);
+					prepareIndirectLight_original();
+					TimerQueryEndQuery(INDIRECT_LIGHT_QUERY_ORIGINAL);
+				}
+				else if(mode == TEXARRAY)
+				{
+					TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY_TEXARRAY);
+					prepareIndirectLight_texarray();
+					TimerQueryEndQuery(INDIRECT_LIGHT_QUERY_TEXARRAY);
+				}
+				else if(mode == COMPUTE)
+				{
+					TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY_COMPUTE);
+					prepareIndirectLight_compute();
+					TimerQueryEndQuery(INDIRECT_LIGHT_QUERY_COMPUTE);
+				}
 			}
 
 			if (mCurrentLightType == SCENE_LIGHT)
@@ -2275,9 +2723,24 @@ void display(void)
 				prepareGBuffer(WindowWidth, WindowHeight);
 				TimerQueryEndQuery(GBUFFER_QUERY);
 
-				TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY);
-				prepareIndirectLight();
-				TimerQueryEndQuery(INDIRECT_LIGHT_QUERY);
+				if (mode == ORIGINAL)
+				{
+					TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY_ORIGINAL);
+					prepareIndirectLight_original();
+					TimerQueryEndQuery(INDIRECT_LIGHT_QUERY_ORIGINAL);
+				}
+				else if(mode == TEXARRAY)
+				{
+					TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY_TEXARRAY);
+					prepareIndirectLight_texarray();
+					TimerQueryEndQuery(INDIRECT_LIGHT_QUERY_TEXARRAY);
+				}
+				else if(mode == COMPUTE)
+				{
+					TimerQueryBeginQuery(INDIRECT_LIGHT_QUERY_COMPUTE);
+					prepareIndirectLight_compute();
+					TimerQueryEndQuery(INDIRECT_LIGHT_QUERY_COMPUTE);
+				}
 			}
 		}
 	}
@@ -2325,7 +2788,7 @@ void display(void)
 
 	SwapBuffers(ghdc);
 
-
+	deltaTime += 0.005f;
 }
 
 void uninitialize(void)
@@ -2413,11 +2876,11 @@ void uninitialize(void)
 
 	deleteToneMap();
 
-	deleteIndirectLight();
+	deleteIndirectLight_original();
 
-	deleteIndirectLight_v20_6();
+	deleteIndirectLight_texarray();
 
-	deleteIndirectLight_v20_20();
+	deleteIndirectLight_compute();
 	
 	deleteFilter();
 

@@ -1,13 +1,3 @@
-/*
- * Near-Field Global Illumination Using Texture Atlas
- * Copyright (c) 2026 Abhijit Pramod Kulkarni
- *
- * Licensed under the MIT License.
- * See LICENSE for details.
- */
-
-
-
 #ifndef UTIL_HEADER_H
 #define UTIL_HEADER_H
 
@@ -93,21 +83,7 @@ struct CameraData
 };
 
 
-GLfloat   mIndirectLightScaleFactor;  	//scales brightness
-GLint     mNumRays;
-GLfloat   mDistanceThresholdScale;  	// Offsets for voxel intersection
-bool      normalCheckForLightLookup;
-GLint     mRandomPatternSize;   		// random texture
-GLint 	 mMaxMipmapLevel;
-GLfloat   mVoxelOffsetCosThetaScale; 	// Offsets for voxel intersection
-GLfloat   mVoxelOffsetNormalScale; 		// Offsets for voxel intersection
-GLfloat   mSamplingSequence[MAX_RAYS][2*MAX_RAYS]; // contains the hammersley values for the current number of rays, passed to the shader
-GLfloat   mRadius;
-GLint     mNumSteps;
-GLfloat   mSpread;
-bool      mUseRandomRays;
-GLfloat   mOcclusionStrength;
-GLfloat   mEnvMapBrightness;
+
 
 PointLightData spot;
 

@@ -1,12 +1,3 @@
-/*
- * Near-Field Global Illumination Using Texture Atlas
- * Copyright (c) 2026 Abhijit Pramod Kulkarni
- *
- * Licensed under the MIT License.
- * See LICENSE for details.
- */
-
-
 #include "Camera.h"
 
 #include "glm/gtc/matrix_transform.hpp" // for glm::translate, glm::rotate, glm::scale
@@ -166,6 +157,15 @@ void Camera::updatePixelSize()
    //fprintf(gpFile, "Exitting Camera::updatePixelSize()\n");
 }
 
+void Camera::updateViewMatrix(glm::vec3 mEye, glm::vec3 target, glm::vec3 up)
+{
+   mViewMatrix = glm::lookAt(mEye,
+      target,
+      up);
+
+   updateInverseViewMatrix();
+   updateViewProjectionMatrix();
+}
 
 void Camera::updateViewMatrix()
 {
@@ -362,6 +362,11 @@ glm::vec3 Camera::getTarget() const
 
    return glm::vec3(mEye+mViewDir);
 }
+
+/*void Camera::updatePerspectiveFrustum(GLfloat aspect)
+{
+   setPerspectiveFrustum(this->fovh, aspect, this->zNear, this->zFar)
+}*/
 
 /*void Camera::print()
 {

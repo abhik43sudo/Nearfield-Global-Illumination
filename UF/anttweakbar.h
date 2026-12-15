@@ -9,7 +9,7 @@ bool showAABB;
 bool showSceneAABB;
 bool showLineCount;
  
-typedef enum { TEXARRAY, ORIGINAL, COMPUTE } Modes;
+typedef enum { ORIGINAL, TEXARRAY, COMPUTE } Modes;
 Modes mode;
 
 void ShowGBufferQuad(bool show)
@@ -244,7 +244,7 @@ int PrepareAntTweakBar(void)
 
     mode = ORIGINAL;
     TwType modeType = TwDefineEnum("ModeType", NULL, 0);
-    TwAddVarRW(bar, "IL-Mode", modeType, &mode, " enum='0 {TEXARRAY}, 1 {ORIGINAL}, 2 {COMPUTE}' ");
+    TwAddVarRW(bar, "ILight Mode", modeType, &mode, " enum='0 {ORIGINAL}, 1 {TEXARRAY}, 2 {COMPUTE}' ");
     TwAddSeparator(bar, "spe6", NULL);
 
     return 0;

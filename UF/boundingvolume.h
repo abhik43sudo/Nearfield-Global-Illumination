@@ -1,12 +1,3 @@
-/*
- * Near-Field Global Illumination Using Texture Atlas
- * Copyright (c) 2026 Abhijit Pramod Kulkarni
- *
- * Licensed under the MIT License.
- * See LICENSE for details.
- */
-
-
 #ifndef BVOLUME_H
 #define BVOLUME_H
 
@@ -61,9 +52,9 @@ void computeAABB(int index)
     GLfloat maxX, minX, maxY, minY, maxZ, minZ;
 
     /* get the max/mins from first vertex */
-    maxX = minX = mVertices.at(1)[0]; // x
-    maxY = minY = mVertices.at(1)[1]; // y
-    maxZ = minZ = mVertices.at(1)[2]; // z
+    maxX = minX = mVertices.at(0)[0]; // x
+    maxY = minY = mVertices.at(0)[1]; // y
+    maxZ = minZ = mVertices.at(0)[2]; // z
     for (unsigned int i = 1; i < mVertices.size(); i++)
     {
         if (maxX < mVertices.at(i)[0])

@@ -1,6 +1,6 @@
 # Near-Field Global Illumination Using Texture Atlas
 
-An OpenGL implementation of Near-Field Global Illumination using per-model texture atlases, binary voxelization, ray marching and reflective shadow maps.
+An OpenGL implementation of Near-Field Global Illumination using per-model texture atlases, binary voxelization, ray tracing and Reflective Shadow Maps.
 
 ## Overview
 
@@ -28,15 +28,14 @@ The process consists of the following stages:
 2. **Binary Voxelization:** Binary voxelization is performed using ray tracing to determine the hit point.
 3. **Reflective Shadow Map Lookup:** The resulting hit point is looked up in the pre-calculated Reflective Shadow Maps (RSMs) to obtain indirect illumination information.
 4. **Reflective Shadow Map Recalculation:** Reflective Shadow Maps are recalculated whenever relevant scene or lighting changes occur.
-6. **Lighting:** Used point light and spot light.
-7. **Lighting Accumulation:** The resulting indirect illumination is accumulated into a lighting buffer.
+5. **Lighting Accumulation:** The resulting indirect illumination is accumulated into a lighting buffer.
 
 ## Development Environment
 
 | Component | Configuration |
 |---|---|
 | Operating System | Windows 10 Home |
-| Compiler | Microsoft C/C++ Optimizing Compiler |
+| Compiler | Microsoft C/C++ Optimizing Compiler (`cl.exe`) |
 | Compiler Version | 19.36.32534 |
 | Target Architecture | x86 (32-bit / Win32) |
 | Graphics API | OpenGL |
@@ -50,7 +49,7 @@ The project uses the following external libraries:
 - **GLM (OpenGL Mathematics):** Mathematical operations and vector/matrix functionality.
 - **AntTweakBar:** GUI and application parameter controls.
 
-These dependencies must be configured for the Win32 build environment.
+The supplied build script expects these dependencies at the paths described in the [Build Instructions](#build-instructions). Adjust the GLEW paths if your installation is in a different location.
 
 Refer to the respective project websites and licence notices:
 
@@ -63,64 +62,58 @@ Refer to the respective project websites and licence notices:
 ### Requirements
 
 - Windows operating system.
-- Microsoft Visual C++ compiler with x86 build environment.
+- Microsoft Visual C++ compiler (`cl.exe`) with the x86/Win32 build environment.
 - OpenGL-compatible graphics hardware and drivers.
-- GLEW configured for Win32.
+- GLEW headers and Win32 library.
 - GLM headers.
-- AntTweakBar headers and Win32 library.
+- AntTweakBar header and Win32 library.
 
-### Configuration
+### Build Configuration
 
-The supplied `command.bat` contains dependency paths for the original development environment.
+The `command.bat` file builds the application from the project directory with the following command:
 
-The current configuration references:
+```bat
+cl.exe /EHsc /I C:\glew\include /I .\INCLUDE vgi.cpp camera.cpp /link user32.lib gdi32.lib kernel32.lib /LIBPATH:C:\glew\lib\Release\Win32 glew32.lib /LIBPATH:.\INCLUDE AntTweakBar.lib /SUBSYSTEM:WINDOWS
+```
 
-- GLEW headers: `C:\glew\include`
-- GLEW Win32 libraries: `C:\glew\lib\Release\Win32`
-- AntTweakBar headers and library: `..\..\INCLUDE`
+The command uses these paths and libraries:
 
-Update these paths in `command.bat` according to your local dependency installation.
+| Item | Path / Setting |
+|---|---|
+| GLEW headers | `C:\glew\include` |
+| Project include directory (including GLM) | `.\INCLUDE` |
+| GLEW Win32 library directory | `C:\glew\lib\Release\Win32` |
+| GLEW library | `glew32.lib` |
+| AntTweakBar library directory | `.\INCLUDE` |
+| AntTweakBar library | `AntTweakBar.lib` |
+| Source files | `vgi.cpp`, `camera.cpp` |
+| Subsystem | Windows GUI (`/SUBSYSTEM:WINDOWS`) |
+
+The project contains `AntTweakBar.h` in its root directory and `AntTweakBar.lib` in the `INCLUDE` directory. The command uses the current project directory and relative paths, so run it from the directory containing `command.bat`.
+
+If GLEW is installed elsewhere, update both GLEW paths in `command.bat`:
+
+- The `/I` include path for the GLEW headers.
+- The `/LIBPATH` path for the GLEW Win32 library.
 
 ### Compilation
 
 1. Install and configure the required dependencies.
-2. Open an x86 Native Tools / Visual Studio Developer Command Prompt.
-3. Navigate to the project directory.
+2. Open an **x86 Native Tools Command Prompt** or **Visual Studio Developer Command Prompt** configured for the Win32 toolchain.
+3. Navigate to the project directory containing `command.bat`.
 4. Execute:
 
    ```bat
    command.bat
    ```
 
-The build script compiles `vgi.cpp` and `camera.cpp` and links the required libraries.
+The batch file invokes `cl.exe` to compile `vgi.cpp` and `camera.cpp`, then links the required Windows, GLEW and AntTweakBar libraries. The `/SUBSYSTEM:WINDOWS` option builds a Windows GUI application.
 
-## Acknowledgements and References
+## References
 
-This project was developed after studying the Near-Field Global Illumination
-technique presented in:
+1. Thiedemann, S., Henrich, N., Grosch, T., and Müller, S. (2012). "Real-Time Near-Field Global Illumination Based on a Voxel Model." In *GPU Pro 3: Advanced Rendering Techniques*, edited by Wolfgang Engel.
 
-Thiedemann, S., Henrich, N., Grosch, T., and Müller, S. (2012).
-"Real-Time Near-Field Global Illumination Based on a Voxel Model."
-In *GPU Pro 3: Advanced Rendering Techniques*, edited by Wolfgang Engel.
-
-The accompanying source code was studied as a technical reference.
-The implementation in this repository is independently developed in OpenGL,
-with modifications and extensions based on my understanding of the technique
-and project requirements.
-
-Other References
-
-1. Book -Game Graphics Programming - Allen Sherrod
-   
-2. Book -OpenGL - Red Book
-   
-3. Book -OpenGL - Superbible
- 
-4. Astromedicomp (https://www.astromedicomp.org/)- OpenGL Assignements - (Assignements On Windows)
- 
-5. Book - Focus On 3D Model
-
-6. Book - Omnidirectional Shadow Maps - Gpu Pro 4
+   This work served as a technical reference for the Near-Field Global Illumination implementation.
 
 ## License
 

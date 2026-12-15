@@ -1,11 +1,7 @@
-/*
- * Near-Field Global Illumination Using Texture Atlas
- * Copyright (c) 2026 Abhijit Pramod Kulkarni
- *
- * Licensed under the MIT License.
- * See LICENSE for details.
- */
+#ifndef LOADERSHADER_H
+#define LOADERSHADER_H
 
+#include <errno.h>
 
 //Required header files used from main program.
 //Hence no header files here.
@@ -18,11 +14,15 @@ GLuint LoadShaders(const char *filename, GLenum shader_type)
     char *sourceString;
     char *str;
 
+    char buff[256];
+
     // need to see
     if (fopen_s(&file, filename, "rb") != 0)
     {
+        sprintf_s(buff, "Shaderloader :\nFile %s\nError occured while opening the file.\nError Code - %d\nExitting now.", filename, errno);
+
         MessageBox(NULL,
-                TEXT("loadershader : File can Not Be Read\n Exitting Now"),
+                buff,
                 TEXT("Error"),
                 MB_OK | MB_TOPMOST | MB_ICONSTOP);
         return 0;
@@ -99,3 +99,5 @@ GLuint LoadShaders(const char *filename, GLenum shader_type)
 
     return result;
 }
+
+#endif

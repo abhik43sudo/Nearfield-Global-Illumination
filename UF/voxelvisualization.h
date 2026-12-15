@@ -1,13 +1,3 @@
-/*
- * Near-Field Global Illumination Using Texture Atlas
- * Copyright (c) 2026 Abhijit Pramod Kulkarni
- *
- * Licensed under the MIT License.
- * See LICENSE for details.
- */
-
-
-
 #ifndef VOXELVISUALIZATION_H
 #define VOXELVISUALIZATION_H
 
@@ -349,6 +339,7 @@ void drawVoxelsAsCubesInstanced(void)
     glDisableClientState(GL_VERTEX_ARRAY);  // disable vertex arrays
     glDisableClientState(GL_NORMAL_ARRAY);
 
+
     // db
     //fprintf(gpFile, "Drawing %d voxels", mNumVoxels);
     //double density = mNumVoxels / (mVoxelTextureResX * resY * 128.0);
@@ -359,9 +350,9 @@ void drawVoxelsAsCubesInstanced(void)
     // debug
     //fprintf(gpFile, "Exitting drawVoxelsAsCubesInstanced()\n");
 
-    //gAngle += 0.5f;
-    //if (gAngle >= 360.0f)
-        //gAngle = 0.0f;
+    // gAngle += 0.5f;
+    // if (gAngle >= 360.0f)
+    //     gAngle = 0.0f;
 }
 
 GLvoid drawVoxelsAsCubesInstancedMipmapped(GLint level)
